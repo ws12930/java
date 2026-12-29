@@ -685,8 +685,8 @@ function onRoomClear(){
     const n = r.type==='elite'?3:randi(1,2);
     for(let i=0;i<n;i++) spawnDrop(W/2+rand(-140,140),H/2+rand(-70,70),'soul',randi(2,5));
     if(r.type==='elite'){
-      // 精英房保底一件强化装备
-      spawnDrop(W/2+rand(-60,60), H/2+rand(-20,20), 'equip', pickEquipId());
+      // 精英房清场后概率掉一件强化装备
+      if(Math.random() < .45) spawnDrop(W/2+rand(-60,60), H/2+rand(-20,20), 'equip', pickEquipId());
     }
     if(Math.random()<.45) rollReward(W/2+rand(-100,100),H/2+rand(-60,60), r.type==='elite'?.18:0);
   }
@@ -791,10 +791,10 @@ function killEnemy(e){
     spawnDrop(e.x,e.y,'soul',randi(1,3)+(s.soultear?2:0));
     if(Math.random()<.16) spawnDrop(e.x+rand(-8,8),e.y,'heart',1);
     if(Math.random()<.07) spawnDrop(e.x,e.y,'flask',1);
-    // 强化装备掉落：精英怪必掉，小怪有概率掉落
+    // 强化装备掉落：精英怪有概率掉落，小怪低概率掉落
     if(e.elite){
-      spawnDrop(e.x+rand(-10,10), e.y-6, 'equip', pickEquipId());
-    } else if(Math.random() < .085 + G.floor*0.008){
+      if(Math.random() < .32) spawnDrop(e.x+rand(-10,10), e.y-6, 'equip', pickEquipId());
+    } else if(Math.random() < .03 + G.floor*0.005){
       spawnDrop(e.x+rand(-8,8), e.y, 'equip', pickEquipId());
     }
     // 分裂软泥：死亡分裂成两只小软泥
@@ -2308,8 +2308,6 @@ function renderPlayer(p=G.player){
       ctx.strokeStyle=INK; ctx.lineWidth=1.2; ctx.lineJoin='round'; ctx.stroke();
     }
   }
-  // 手（朝瞄准方向；穿上胸甲后为铁手套）
-  inkCircle(lx*14, 4+bob+ly*10, 4, has('armor')?'#8a94a0':bodyCol, 44, 2, .8);
   // ── 强化装备 · 圣灰光环（头顶悬浮的金环） ──
   if(has('halo')){
     const hy=-31+bob+Math.sin(time*2.2)*1.5;
@@ -2594,13 +2592,6 @@ function renderTitle(){
   ctx.translate(titleHero.x,titleHero.y); ctx.scale(2.35,2.35); ctx.translate(-titleHero.x,-titleHero.y);
   renderPlayer(titleHero);
   ctx.restore();
-  // 环绕主角的泪弹
-  for(let i=0;i<3;i++){
-    const a=time*1.3 + i/3*TAU;
-    const tx=titleHero.x+Math.cos(a)*76, ty=titleHero.y-14+Math.sin(a)*36;
-    inkCircle(tx,ty,7,'#7fb6e8',920+i,1.8,.7);
-    inkCircle(tx-2,ty-2,2,'#e6f3ff',930+i,0,.3);
-  }
   inkText('「 于血与泪中，翻滚吧 」', titleHero.x, H-WALL-24, 13, '#4a3828','center',true);
 
   // 暗角
