@@ -507,29 +507,46 @@ function enterRoom(x,y,first=false){
     showBanner('余烬篝火', '按 E 休息 / 消耗魂强化 / 补满血瓶');
   } else if(r.type==='treasure'){
     G.roomCleared=true; G.locked=false;
-    const pool = ITEMS.filter(i=>!G.player.itemCounts[i.id]);
-    const n = Math.min(2, pool.length);
-    for(let i=0;i<n;i++) spawnDrop(W/2+(i-(n-1)/2)*90, H/2, 'item', pool[i].id);
-    showBanner('宝藏之室', '拾起命运的馈赠');
+    if(!r.looted){
+      const pool = ITEMS.filter(i=>!G.player.itemCounts[i.id]);
+      const n = Math.min(2, pool.length);
+      for(let i=0;i<n;i++) spawnDrop(W/2+(i-(n-1)/2)*90, H/2, 'item', pool[i].id);
+      r.looted = true;
+      showBanner('宝藏之室', '拾起命运的馈赠');
+    }
   } else if(r.type==='shop'){
     G.roomCleared=true; G.locked=false;
-    const pool = ITEMS.slice().sort(()=>Math.random()-.5).slice(0,2);
-    G.shopStock = pool.map((it,i)=>({ kind:'item', id:it.id, x:W/2-110+i*220, y:H/2-10, price:8+G.floor*3+i*3, sold:false }));
-    G.shopStock.push({ kind:'flask', x:W/2, y:H/2+110, price:6+G.floor*2, sold:false });
+    if(!r.shopStock){
+      const pool = ITEMS.slice().sort(()=>Math.random()-.5).slice(0,2);
+      r.shopStock = pool.map((it,i)=>({ kind:'item', id:it.id, x:W/2-110+i*220, y:H/2-10, price:8+G.floor*3+i*3, sold:false }));
+      r.shopStock.push({ kind:'flask', x:W/2, y:H/2+110, price:6+G.floor*2, sold:false });
+    }
+    G.shopStock = r.shopStock;
     showBanner('乞丐商铺', '用魂交换力量 · 按 E 购买');
   } else if(r.type==='blood'){
     G.roomCleared=true; G.locked=false;
     G.fires.push({x:W/2,y:H/2+20,lit:true,altar:true});
     showBanner('血之祭坛', '按 E 献祭 2 颗心，换取一件道具');
   } else if(r.type==='boss'){
-    G.roomCleared=false; G.locked=true;
-    spawnBoss(r);
-    const bdef = BOSS_DEFS[(G.floor-1)%BOSS_DEFS.length];
-    showBanner(bdef.lair, bdef.name+' · 畏惧者止步于此', 3);
-    SFX.boss();
+    if(r.cleared){
+      // 已击败的 Boss 不再复活，保留通往下一层的裂隙
+      G.roomCleared=true; G.locked=false;
+      G.fires.push({x:W/2,y:H/2+20,lit:true,portal:true});
+    } else {
+      G.roomCleared=false; G.locked=true;
+      spawnBoss(r);
+      const bdef = BOSS_DEFS[(G.floor-1)%BOSS_DEFS.length];
+      showBanner(bdef.lair, bdef.name+' · 畏惧者止步于此', 3);
+      SFX.boss();
+    }
   } else {
-    G.roomCleared=false; G.locked=true;
-    spawnEnemies(r);
+    if(r.cleared){
+      // 已净化的房间不再刷怪
+      G.roomCleared=true; G.locked=false;
+    } else {
+      G.roomCleared=false; G.locked=true;
+      spawnEnemies(r);
+    }
   }
   // 死亡掉落的魂在本房间可拾回
   if(G.deathSoul && G.deathSoul.room===x+','+y){
